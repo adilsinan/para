@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Bütçem</title>
+
+    <!-- iOS PWA Meta Etiketleri -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Bütçem">
+    <meta name="theme-color" content="#F2F2F7">
+
+    <!-- Inline SVG Apple Touch Icon (Zümrüt & Lacivert Cüzdan/Grafik İkonu) -->
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230F172A'/%3E%3Cstop offset='100%25' stop-color='%23065F46'/%3E%3C/linearGradient%3E%3ClinearGradient id='bar' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%2334D399'/%3E%3Cstop offset='100%25' stop-color='%2310B981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23bg)'/%3E%3Crect x='96' y='152' width='320' height='224' rx='36' fill='%23FFFFFF' fill-opacity='0.12' stroke='%2334D399' stroke-width='10'/%3E%3Crect x='152' y='264' width='38' height='72' rx='10' fill='url(%23bar)'/%3E%3Crect x='214' y='224' width='38' height='112' rx='10' fill='url(%23bar)'/%3E%3Crect x='276' y='192' width='38' height='144' rx='10' fill='%23FBBF24'/%3E%3Ccircle cx='364' cy='264' r='22' fill='%23FFFFFF'/%3E%3C/svg%3E">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23065F46'/%3E%3Crect x='152' y='264' width='48' height='96' rx='12' fill='%2334D399'/%3E%3Crect x='232' y='210' width='48' height='150' rx='12' fill='%2334D399'/%3E%3Crect x='312' y='152' width='48' height='208' rx='12' fill='%23FBBF24'/%3E%3C/svg%3E">
+
+    <!-- Tailwind CSS & Inter Font -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <style>
+        /* iOS Yerel Görünüm & Safe Area Ayarları */
+        :root {
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", sans-serif;
+            background-color: #F2F2F7;
+            color: #1C1C1E;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-font-smoothing: antialiased;
+            overscroll-behavior-y: none;
+        }
+
+        .ios-header {
+            padding-top: calc(var(--safe-top) + 12px);
+            background: rgba(242, 242, 247, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+
+        .ios-tabbar {
+            padding-bottom: calc(var(--safe-bottom) + 8px);
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-top: 0.5px solid rgba(0, 0, 0, 0.12);
+        }
+
+        .main-content {
+            padding-bottom: calc(var(--safe-bottom) + 96px);
+        }
+
+        .ios-card {
+            background: #FFFFFF;
+            border-radius: 18px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+        }
+
+        /* Bottom Sheet & Modal Animasyonları */
+        .modal-backdrop {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+        .modal-backdrop.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .bottom-sheet {
+            transform: translateY(100%);
+            transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+            padding-bottom: calc(var(--safe-bottom) + 20px);
+        }
+        .modal-backdrop.active .bottom-sheet {
+            transform: translateY(0);
+        }
+
+        /* Scrollbar gizleme */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Input odaklanma */
+        input:focus, select:focus {
+            outline: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen select-none">
+
+    <!-- ÜST SABİT BAŞLIK (HEADER) -->
+    <header class="ios-header sticky top-0 z-30 border-b border-black/5 px-4 pb-3">
+        <div class="max-w-lg mx-auto">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-slate-900 to-emerald-700 flex items-center justify-center shadow-sm">
+                        <svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+                        </svg>
+                    </div>
+                    <h1 id="headerTitle" class="text-xl font-bold tracking-tight text-slate-900">Bütçem</h1>
+                </div>
+
+                <!-- Sadece Aylık sekmesinde görünen "+ Yeni Ay" butonu -->
+                <button id="btnNewMonth" onclick="openNewMonthModal()" class="flex items-center gap-1 bg-slate-900 active:bg-slate-700 text-white text-xs font-semibold px-3.5 py-2 rounded-full shadow-sm transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                    </svg>
+                    <span>Yeni Ay</span>
+                </button>
+            </div>
+
+            <!-- Ay Seçici Çubuğu (Sadece Aylık Sekmesinde Görünür) -->
+            <div id="monthSelectorBar" class="mt-3 flex items-center justify-between gap-2 bg-white rounded-2xl p-1.5 shadow-sm border border-black/5">
+                <button onclick="navigateMonth(-1)" id="btnPrevMonth" class="w-10 h-9 rounded-xl flex items-center justify-center text-slate-600 active:bg-slate-100 disabled:opacity-30 transition" aria-label="Önceki Ay">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+                    </svg>
+                </button>
+
+                <div class="relative flex-1 text-center">
+                    <select id="monthSelect" onchange="selectMonth(this.value)" class="w-full appearance-none bg-transparent text-center font-semibold text-sm text-slate-900 py-1.5 pr-4 cursor-pointer">
+                    </select>
+                </div>
+
+                <button onclick="navigateMonth(1)" id="btnNextMonth" class="w-10 h-9 rounded-xl flex items-center justify-center text-slate-600 active:bg-slate-100 disabled:opacity-30 transition" aria-label="Sonraki Ay">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ANA İÇERİK ALANI -->
+    <main class="main-content max-w-lg mx-auto px-4 pt-4">
+
+        <!-- ==================== 1. AYLIK SEKME ==================== -->
+        <section id="tab-monthly" class="space-y-4">
+            <!-- Hero Özet Kartı -->
+            <div class="rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white p-5 shadow-lg relative overflow-hidden">
+                <div class="absolute -right-8 -top-8 w-36 h-36 bg-emerald-500/15 rounded-full blur-2xl pointer-events-none"></div>
+                <div class="flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Net Kalan</p>
+                        <h2 id="heroNet" class="text-3xl font-extrabold tracking-tight mt-1">0 ₺</h2>
+                    </div>
+                    <button onclick="confirmDeleteCurrentMonth()" class="p-2 rounded-xl bg-white/10 active:bg-white/20 text-slate-300 transition" title="Bu Ayı Sil">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- 3 Sütunlu Kırılım -->
+                <div class="grid grid-cols-3 gap-2 mt-5 pt-4 border-t border-white/10">
+                    <div class="bg-white/5 rounded-2xl p-2.5">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                            <span class="text-[11px] text-slate-300 font-medium">Gelir</span>
+                        </div>
+                        <p id="heroIncome" class="text-sm font-bold text-emerald-300 mt-1 truncate">0 ₺</p>
+                    </div>
+                    <div class="bg-white/5 rounded-2xl p-2.5">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+                            <span class="text-[11px] text-slate-300 font-medium">Gider</span>
+                        </div>
+                        <p id="heroExpense" class="text-sm font-bold text-rose-300 mt-1 truncate">0 ₺</p>
+                    </div>
+                    <div class="bg-white/5 rounded-2xl p-2.5">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                            <span class="text-[11px] text-slate-300 font-medium">Tasarruf</span>
+                        </div>
+                        <p id="heroSaving" class="text-sm font-bold text-amber-300 mt-1 truncate">0 ₺</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Gelirler Kartı -->
+            <div class="ios-card overflow-hidden">
+                <div class="flex items-center justify-between px-4 py-3.5 border-b border-slate-100">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 19.5v-15m0 0l-6.75 6.75M12 4.5l6.75 6.75" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-900">Gelirler</h3>
+                            <p id="subIncome" class="text-xs font-semibold text-emerald-600">0 ₺</p>
+                        </div>
+                    </div>
+                    <button onclick="openItemModal('incomes', -1)" class="text-xs font-semibold text-emerald-700 bg-emerald-50 active:bg-emerald-100 px-3 py-1.5 rounded-full transition">
+                        + Kalem Ekle
+                    </button>
+                </div>
+                <div id="list-incomes" class="divide-y divide-slate-100"></div>
+            </div>
+
+            <!-- Giderler Kartı -->
+            <div class="ios-card overflow-hidden">
+                <div class="flex items-center justify-between px-4 py-3.5 border-b border-slate-100">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m0 0l6.75-6.75M12 19.5l-6.75-6.75" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-900">Giderler</h3>
+                            <p id="subExpense" class="text-xs font-semibold text-rose-600">0 ₺</p>
+                        </div>
+                    </div>
+                    <button onclick="openItemModal('expenses', -1)" class="text-xs font-semibold text-rose-700 bg-rose-50 active:bg-rose-100 px-3 py-1.5 rounded-full transition">
+                        + Kalem Ekle
+                    </button>
+                </div>
+                <div id="list-expenses" class="divide-y divide-slate-100"></div>
+            </div>
+
+            <!-- Tasarruf / Yatırım Kartı -->
+            <div class="ios-card overflow-hidden">
+                <div class="flex items-center justify-between px-4 py-3.5 border-b border-slate-100">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-900">Tasarruf / Yatırım</h3>
+                            <p id="subSaving" class="text-xs font-semibold text-amber-600">0 ₺</p>
+                        </div>
+                    </div>
+                    <button onclick="openItemModal('savings', -1)" class="text-xs font-semibold text-amber-700 bg-amber-50 active:bg-amber-100 px-3 py-1.5 rounded-full transition">
+                        + Kalem Ekle
+                    </button>
+                </div>
+                <div id="list-savings" class="divide-y divide-slate-100"></div>
+            </div>
+        </section>
+
+        <!-- ==================== 2. YILLIK ÖZET SEKME ==================== -->
+        <section id="tab-annual" class="hidden space-y-4">
+            <!-- 4 KPI Kartı -->
+            <div class="grid grid-cols-2 gap-3">
+                <div class="ios-card p-4">
+                    <p class="text-xs font-medium text-slate-500">Toplam Gelir</p>
+                    <p id="kpiIncome" class="text-lg font-extrabold text-emerald-600 mt-1">0 ₺</p>
+                </div>
+                <div class="ios-card p-4">
+                    <p class="text-xs font-medium text-slate-500">Toplam Gider</p>
+                    <p id="kpiExpense" class="text-lg font-extrabold text-rose-600 mt-1">0 ₺</p>
+                </div>
+                <div class="ios-card p-4">
+                    <p class="text-xs font-medium text-slate-500">Toplam Tasarruf</p>
+                    <p id="kpiSaving" class="text-lg font-extrabold text-amber-600 mt-1">0 ₺</p>
+                </div>
+                <div class="ios-card p-4 bg-slate-900 text-white">
+                    <p class="text-xs font-medium text-slate-400">Toplam Net Kalan</p>
+                    <p id="kpiNet" class="text-lg font-extrabold text-white mt-1">0 ₺</p>
+                </div>
+            </div>
+
+            <!-- Aylık Karşılaştırma Çubuk Grafiği -->
+            <div class="ios-card p-4">
+                <h3 class="text-sm font-bold text-slate-900 mb-3">Aylık Gelir, Gider & Tasarruf</h3>
+                <div class="relative h-64 w-full">
+                    <canvas id="barChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Aylık Net Kalan Trend Grafiği -->
+            <div class="ios-card p-4">
+                <h3 class="text-sm font-bold text-slate-900 mb-3">Aylık Net Kalan Trendi</h3>
+                <div class="relative h-56 w-full">
+                    <canvas id="netChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Gider Dağılımı Halka Grafiği -->
+            <div class="ios-card p-4">
+                <h3 class="text-sm font-bold text-slate-900 mb-3">Gider Dağılımı (Tüm Aylar)</h3>
+                <div class="relative h-72 w-full">
+                    <canvas id="doughnutChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Aylık Özet Tablosu -->
+            <div class="ios-card overflow-hidden">
+                <div class="px-4 py-3.5 border-b border-slate-100">
+                    <h3 class="text-sm font-bold text-slate-900">Aylık Özet Tablosu</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-500 border-b border-slate-100">
+                                <th class="py-2.5 px-3 font-semibold">Ay</th>
+                                <th class="py-2.5 px-2 font-semibold text-right">Gelir</th>
+                                <th class="py-2.5 px-2 font-semibold text-right">Gider</th>
+                                <th class="py-2.5 px-2 font-semibold text-right">Tasarruf</th>
+                                <th class="py-2.5 px-3 font-semibold text-right">Net</th>
+                            </tr>
+                        </thead>
+                        <tbody id="annualTableBody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 3. YEDEK & AYAR SEKME ==================== -->
+        <section id="tab-settings" class="hidden space-y-4">
+            <div class="ios-card overflow-hidden divide-y divide-slate-100">
+                <div class="px-4 py-3.5">
+                    <h3 class="text-sm font-bold text-slate-900">Veri Yedekleme & Aktarım</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Verileriniz cihazınızda güvenle saklanır. İstediğiniz zaman yedek alabilirsiniz.</p>
+                </div>
+
+                <button onclick="exportJSON()" class="w-full flex items-center justify-between px-4 py-4 active:bg-slate-50 transition text-left">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="text-sm font-semibold text-slate-900">JSON Yedek İndir</p>
+                            <p class="text-xs text-slate-500">Tüm ayları tam yedek olarak indir</p>
+                        </div>
+                    </div>
+                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>
+                </button>
+
+                <label class="w-full flex items-center justify-between px-4 py-4 active:bg-slate-50 transition text-left cursor-pointer">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="text-sm font-semibold text-slate-900">JSON Yedek Yükle</p>
+                            <p class="text-xs text-slate-500">Önceden alınan .json yedeğini geri yükle</p>
+                        </div>
+                    </div>
+                    <input type="file" id="jsonFileInput" accept=".json,application/json" onchange="importJSON(event)" class="hidden">
+                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>
+                </label>
+
+                <button onclick="exportCSV()" class="w-full flex items-center justify-between px-4 py-4 active:bg-slate-50 transition text-left">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 01-1.125-1.125M3.375 19.5h7.5c.621 0 1.125-.504 1.125-1.125m-9.75 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125m0 3.75h-7.5A1.125 1.125 0 0112 18.375m9.75-12.75c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125m19.5 0v1.5c0 .621-.504 1.125-1.125 1.125M2.25 5.625v1.5c0 .621.504 1.125 1.125 1.125m0 0h17.25m-17.25 0h7.5c.621 0 1.125.504 1.125 1.125M3.375 8.25c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125m17.25-3.75h-7.5c-.621 0-1.125.504-1.125 1.125m8.625-1.125c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125M12 10.875v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 10.875c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125M13.125 12h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125M20.625 12c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5M12 14.625v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 14.625c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125m0 1.5v-1.5m0 0c0-.621.504-1.125 1.125-1.125m0 0h7.5" />
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="text-sm font-semibold text-slate-900">Excel (CSV) Olarak İndir</p>
+                            <p class="text-xs text-slate-500">Türkçe Excel uyumlu tablo dosyası</p>
+                        </div>
+                    </div>
+                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>
+                </button>
+            </div>
+
+            <!-- Tehlikeli Bölge -->
+            <div class="ios-card overflow-hidden">
+                <button onclick="confirmResetData()" class="w-full flex items-center justify-between px-4 py-4 active:bg-rose-50 transition text-left">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="text-sm font-semibold text-rose-600">Başlangıç Verilerine Sıfırla</p>
+                            <p class="text-xs text-slate-500">Excel'den aktarılan ilk 11 aya geri dön</p>
+                        </div>
+                    </div>
+                </button>
+            </div>
+
+            <p class="text-center text-xs text-slate-400 pt-2">Bütçem v1.0 • Tüm veriler cihazınızda yerel olarak saklanır.</p>
+        </section>
+    </main>
+
+    <!-- SABİT ALT SEKME ÇUBUĞU (iOS TAB BAR) -->
+    <nav class="ios-tabbar fixed bottom-0 left-0 right-0 z-30">
+        <div class="max-w-lg mx-auto grid grid-cols-3 pt-2">
+            <button onclick="switchTab('monthly')" id="nav-monthly" class="flex flex-col items-center gap-1 text-slate-900">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+                </svg>
+                <span class="text-[10px] font-semibold">Aylık</span>
+            </button>
+
+            <button onclick="switchTab('annual')" id="nav-annual" class="flex flex-col items-center gap-1 text-slate-400">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+                </svg>
+                <span class="text-[10px] font-semibold">Yıllık Özet</span>
+            </button>
+
+            <button onclick="switchTab('settings')" id="nav-settings" class="flex flex-col items-center gap-1 text-slate-400">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <span class="text-[10px] font-semibold">Yedek & Ayar</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ==================== MODAL 1: KALEM EKLE / DÜZENLE (BOTTOM SHEET) ==================== -->
+    <div id="itemModal" class="modal-backdrop fixed inset-0 z-50 bg-black/40 flex items-end justify-center" onclick="if(event.target === this) closeItemModal()">
+        <div class="bottom-sheet bg-white w-full max-w-lg rounded-t-3xl p-5 shadow-2xl">
+            <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4"></div>
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="itemModalTitle" class="text-lg font-bold text-slate-900">Kalem Düzenle</h3>
+                <button onclick="closeItemModal()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Kalem Adı</label>
+                    <input type="text" id="itemNameInput" placeholder="Örn: Halkbank Kredi Kartı" class="w-full bg-slate-100 rounded-2xl px-4 py-3.5 text-sm font-medium text-slate-900 focus:ring-2 focus:ring-slate-900">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">Tutar (₺)</label>
+                    <input type="number" inputmode="numeric" id="itemAmountInput" placeholder="0" class="w-full bg-slate-100 rounded-2xl px-4 py-3.5 text-base font-bold text-slate-900 focus:ring-2 focus:ring-slate-900">
+                </div>
+
+                <div class="flex gap-2.5 pt-2">
+                    <button id="btnDeleteItem" onclick="deleteCurrentItem()" class="hidden px-4 py-3.5 rounded-2xl bg-rose-50 text-rose-600 font-semibold text-sm active:bg-rose-100 transition">
+                        Sil
+                    </button>
+                    <button onclick="saveItem()" class="flex-1 py-3.5 rounded-2xl bg-slate-900 text-white font-semibold text-sm active:bg-slate-700 transition shadow-sm">
+                        Kaydet
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 2: YENİ AY EKLE (BOTTOM SHEET) ==================== -->
+    <div id="newMonthModal" class="modal-backdrop fixed inset-0 z-50 bg-black/40 flex items-end justify-center" onclick="if(event.target === this) closeNewMonthModal()">
+        <div class="bottom-sheet bg-white w-full max-w-lg rounded-t-3xl p-5 shadow-2xl">
+            <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto mb-4"></div>
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-900">Yeni Ay Ekle</h3>
+                <button onclick="closeNewMonthModal()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1.5">Ay</label>
+                        <select id="newMonthSelect" class="w-full bg-slate-100 rounded-2xl px-4 py-3.5 text-sm font-semibold text-slate-900">
+                            <option value="01">Ocak</option>
+                            <option value="02">Şubat</option>
+                            <option value="03">Mart</option>
+                            <option value="04">Nisan</option>
+                            <option value="05">Mayıs</option>
+                            <option value="06">Haziran</option>
+                            <option value="07">Temmuz</option>
+                            <option value="08">Ağustos</option>
+                            <option value="09">Eylül</option>
+                            <option value="10">Ekim</option>
+                            <option value="11">Kasım</option>
+                            <option value="12">Aralık</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1.5">Yıl</label>
+                        <input type="number" inputmode="numeric" id="newYearInput" value="2027" class="w-full bg-slate-100 rounded-2xl px-4 py-3.5 text-sm font-semibold text-slate-900">
+                    </div>
+                </div>
+
+                <label class="flex items-center justify-between bg-slate-50 rounded-2xl p-3.5 cursor-pointer">
+                    <div>
+                        <p class="text-sm font-semibold text-slate-900">Önceki ayın kalemlerini kopyala</p>
+                        <p class="text-xs text-slate-500">Son aydaki sabit kalemleri otomatik aktarır</p>
+                    </div>
+                    <input type="checkbox" id="copyPrevCheckbox" checked class="w-5 h-5 accent-slate-900 rounded">
+                </label>
+
+                <button onclick="createNewMonth()" class="w-full py-3.5 rounded-2xl bg-slate-900 text-white font-semibold text-sm active:bg-slate-700 transition shadow-sm">
+                    Ayı Oluştur
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 3: ONAY KUTUSU (CUSTOM CONFIRM) ==================== -->
+    <div id="confirmModal" class="modal-backdrop fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-6" onclick="if(event.target === this) closeConfirmModal()">
+        <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl text-center">
+            <h3 id="confirmTitle" class="text-base font-bold text-slate-900">Emin misiniz?</h3>
+            <p id="confirmMessage" class="text-xs text-slate-500 mt-2 leading-relaxed"></p>
+            <div class="grid grid-cols-2 gap-2.5 mt-5">
+                <button onclick="closeConfirmModal()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-sm active:bg-slate-200 transition">Vazgeç</button>
+                <button id="confirmActionBtn" class="py-2.5 rounded-xl bg-rose-600 text-white font-semibold text-sm active:bg-rose-700 transition">Onayla</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- BİLDİRİM (TOAST) -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300">
+        Kaydedildi
+    </div>
+
+    <script>
+        // ==================== SABİTLER & BAŞLANGIÇ VERİSİ ====================
+        const STORAGE_KEY = 'butcem_app_v1';
+
+        const MONTH_NAMES = {
+            '01': 'Ocak', '02': 'Şubat', '03': 'Mart', '04': 'Nisan',
+            '05': 'Mayıs', '06': 'Haziran', '07': 'Temmuz', '08': 'Ağustos',
+            '09': 'Eylül', '10': 'Ekim', '11': 'Kasım', '12': 'Aralık'
+        };
+
+        const SHORT_MONTHS = {
+            '01': 'Oca', '02': 'Şub', '03': 'Mar', '04': 'Nis',
+            '05': 'May', '06': 'Haz', '07': 'Tem', '08': 'Ağu',
+            '09': 'Eyl', '10': 'Eki', '11': 'Kas', '12': 'Ara'
+        };
+
+        const INITIAL_DATA = [
+            {"id":"2026-02","name":"Şubat 2026","incomes":[{"name":"Maaş A","amount":100000},{"name":"Maaş S","amount":82000},{"name":"Kira Geliri","amount":28000}],"expenses":[{"name":"Kira Gideri","amount":27000},{"name":"Eminevim","amount":42000},{"name":"Aidat","amount":7000},{"name":"Fatura","amount":4000},{"name":"Okul","amount":15000},{"name":"Kredi Kartı (Genel)","amount":55000},{"name":"Diğer","amount":6000}],"savings":[{"name":"Altın / Döviz","amount":8000}]},
+            {"id":"2026-03","name":"Mart 2026","incomes":[{"name":"Maaş A","amount":99000},{"name":"Maaş S","amount":81000},{"name":"Bakiye","amount":5000},{"name":"Kira Geliri","amount":28000}],"expenses":[{"name":"Kira Gideri","amount":36000},{"name":"Aidat","amount":6000},{"name":"Fatura","amount":4000},{"name":"Okul","amount":0},{"name":"Halkbank Kredi Kartı","amount":30000},{"name":"İş Bankası Kredi Kartı","amount":100000},{"name":"Vakıfbank Kredi Kartı","amount":3000}],"savings":[{"name":"Altın / Döviz","amount":0}]},
+            {"id":"2026-04","name":"Nisan 2026","incomes":[{"name":"Maaş A","amount":90000},{"name":"Maaş S","amount":80000},{"name":"Bakiye","amount":0},{"name":"Kira Geliri","amount":28000}],"expenses":[{"name":"Kira Gideri","amount":36000},{"name":"Aidat","amount":5000},{"name":"Fatura","amount":2000},{"name":"Okul","amount":15000},{"name":"Halkbank Kredi Kartı","amount":39000},{"name":"İş Bankası Kredi Kartı","amount":31000},{"name":"Vakıfbank Kredi Kartı","amount":7000}],"savings":[{"name":"Altın / Döviz","amount":7000}]},
+            {"id":"2026-05","name":"Mayıs 2026","incomes":[{"name":"Maaş A","amount":90000},{"name":"Maaş S","amount":80000},{"name":"Bakiye","amount":7000},{"name":"Kira Geliri","amount":28000}],"expenses":[{"name":"Kira Gideri","amount":36000},{"name":"Aidat","amount":6000},{"name":"Fatura","amount":4000},{"name":"Okul","amount":15000},{"name":"Halkbank Kredi Kartı","amount":35000},{"name":"İş Bankası Kredi Kartı","amount":35000},{"name":"Vakıfbank Kredi Kartı","amount":10000},{"name":"Kurban","amount":48000}],"savings":[{"name":"Altın / Döviz","amount":0}]},
+            {"id":"2026-06","name":"Haziran 2026","incomes":[{"name":"Maaş A","amount":94000},{"name":"Maaş S","amount":83000},{"name":"Bakiye","amount":0},{"name":"Kira Geliri","amount":28000}],"expenses":[{"name":"Kira Gideri","amount":36000},{"name":"Aidat","amount":5000},{"name":"Fatura","amount":4000},{"name":"Okul","amount":15000},{"name":"Halkbank Kredi Kartı","amount":52000},{"name":"İş Bankası Kredi Kartı","amount":37000},{"name":"Vakıfbank Kredi Kartı","amount":12000}],"savings":[{"name":"Altın / Döviz","amount":0}]},
+            {"id":"2026-08","name":"Ağustos 2026","incomes":[{"name":"Maaş A","amount":103000},{"name":"Maaş S","amount":93000},{"name":"Bakiye","amount":1000},{"name":"Kira Geliri","amount":28000}],"expenses":[{"name":"Kira Gideri","amount":36000},{"name":"Aidat","amount":5000},{"name":"Fatura","amount":4000},{"name":"Okul","amount":0},{"name":"Borç","amount":0},{"name":"Halkbank Kredi Kartı","amount":40000},{"name":"İş Bankası Kredi Kartı","amount":35000},{"name":"Vakıfbank Kredi Kartı","amount":15000}],"savings":[]},
+            {"id":"2026-09","name":"Eylül 2026","incomes":[{"name":"Maaş A","amount":104000},{"name":"Maaş S","amount":92000},{"name":"Bakiye","amount":30000},{"name":"Kira Geliri","amount":28000}],"expenses":[{"name":"Kira Gideri","amount":36000},{"name":"Aidat","amount":5000},{"name":"Fatura","amount":4000},{"name":"Okul","amount":5000},{"name":"Halkbank Kredi Kartı","amount":30000},{"name":"İş Bankası Kredi Kartı","amount":30000},{"name":"Vakıfbank Kredi Kartı","amount":30000}],"savings":[{"name":"Altın / Döviz","amount":12000}]},
+            {"id":"2026-10","name":"Ekim 2026","incomes":[{"name":"Maaş A","amount":104000},{"name":"Maaş S","amount":92000},{"name":"Bakiye","amount":10000},{"name":"Kira Geliri","amount":28000}],"expenses":[{"name":"Kira Gideri","amount":36000},{"name":"Aidat","amount":5000},{"name":"Fatura","amount":4000},{"name":"Okul","amount":8000},{"name":"Halkbank Kredi Kartı","amount":40000},{"name":"İş Bankası Kredi Kartı","amount":35000},{"name":"Vakıfbank Kredi Kartı","amount":10000}],"savings":[{"name":"Altın / Döviz","amount":15000}]},
+            {"id":"2026-11","name":"Kasım 2026","incomes":[{"name":"Maaş A","amount":96000},{"name":"Maaş S","amount":92000},{"name":"Bakiye","amount":5000},{"name":"Kira Geliri","amount":28000}],"expenses":[{"name":"Kira Gideri","amount":36000},{"name":"Aidat","amount":0},{"name":"Fatura","amount":4000},{"name":"Okul","amount":10000},{"name":"Halkbank Kredi Kartı","amount":38000},{"name":"İş Bankası Kredi Kartı","amount":38000},{"name":"Vakıfbank Kredi Kartı","amount":16000},{"name":"Borç","amount":3000}],"savings":[{"name":"Altın / Döviz","amount":45000},{"name":"Gün","amount":12000}]},
+            {"id":"2026-12","name":"Aralık 2026","incomes":[{"name":"Maaş A","amount":96000},{"name":"Maaş S","amount":93000},{"name":"Bakiye","amount":2000},{"name":"Kira Geliri","amount":28000}],"expenses":[{"name":"Kira Gideri","amount":36000},{"name":"Aidat","amount":6000},{"name":"Fatura","amount":4000},{"name":"Okul","amount":10000},{"name":"Halkbank Kredi Kartı","amount":45000},{"name":"İş Bankası Kredi Kartı","amount":45000},{"name":"Vakıfbank Kredi Kartı","amount":7000},{"name":"Borç","amount":0}],"savings":[{"name":"Altın / Döviz","amount":25000},{"name":"Gün","amount":11000}]},
+            {"id":"2027-01","name":"Ocak 2027","incomes":[{"name":"Maaş A","amount":116000},{"name":"Maaş S","amount":116000},{"name":"Bakiye","amount":0},{"name":"Kira Geliri","amount":28000}],"expenses":[{"name":"Kira Gideri","amount":36000},{"name":"Aidat","amount":6000},{"name":"Fatura","amount":4000},{"name":"Okul","amount":10000},{"name":"Halkbank Kredi Kartı","amount":50000},{"name":"İş Bankası Kredi Kartı","amount":50000},{"name":"Vakıfbank Kredi Kartı","amount":0},{"name":"Borç","amount":0}],"savings":[{"name":"Altın / Döviz","amount":25000},{"name":"Gün","amount":12000}]}
+        ];
+
+        // ==================== UYGULAMA DURUMU (STATE) ====================
+        let budgetData = [];
+        let currentMonthId = '2026-12';
+        let activeTab = 'monthly';
+        let editingContext = { category: null, index: -1 };
+        let charts = { bar: null, net: null, doughnut: null };
+        let toastTimer = null;
+
+        // ==================== YARDIMCI FONKSİYONLAR ====================
+        function formatTL(amount) {
+            const num = Math.round(Number(amount) || 0);
+            return num.toLocaleString('tr-TR') + ' ₺';
+        }
+
+        function shortMonthLabel(id) {
+            const [year, month] = id.split('-');
+            return `${SHORT_MONTHS[month] || month} ${year.slice(2)}`;
+        }
+
+        function sumItems(items) {
+            return (items || []).reduce((acc, item) => acc + (Number(item.amount) || 0), 0);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2200);
+        }
+
+        // ==================== VERİ YÜKLEME & KAYDETME ====================
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        budgetData = parsed;
+                    } else {
+                        budgetData = JSON.parse(JSON.stringify(INITIAL_DATA));
+                    }
+                } else {
+                    budgetData = JSON.parse(JSON.stringify(INITIAL_DATA));
+                    saveData();
+                }
+            } catch (e) {
+                budgetData = JSON.parse(JSON.stringify(INITIAL_DATA));
+            }
+            sortMonths();
+            if (!budgetData.find(m => m.id === currentMonthId)) {
+                currentMonthId = budgetData[budgetData.length - 1].id;
+            }
+        }
+
+        function saveData() {
+            sortMonths();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(budgetData));
+        }
+
+        function sortMonths() {
+            budgetData.sort((a, b) => a.id.localeCompare(b.id));
+        }
+
+        function getCurrentMonth() {
+            return budgetData.find(m => m.id === currentMonthId) || budgetData[0];
+        }
+
+        // ==================== SEKME YÖNETİMİ ====================
+        function switchTab(tab) {
+            activeTab = tab;
+            ['monthly', 'annual', 'settings'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+                const navBtn = document.getElementById(`nav-${t}`);
+                if (t === tab) {
+                    navBtn.classList.remove('text-slate-400');
+                    navBtn.classList.add('text-slate-900');
+                } else {
+                    navBtn.classList.remove('text-slate-900');
+                    navBtn.classList.add('text-slate-400');
+                }
+            });
+
+            const isMonthly = tab === 'monthly';
+            document.getElementById('monthSelectorBar').classList.toggle('hidden', !isMonthly);
+            document.getElementById('btnNewMonth').classList.toggle('hidden', !isMonthly);
+
+            const titles = { monthly: 'Bütçem', annual: 'Yıllık Özet', settings: 'Yedek & Ayar' };
+            document.getElementById('headerTitle').textContent = titles[tab];
+
+            window.scrollTo({ top: 0, behavior: 'instant' });
+
+            if (tab === 'annual') {
+                renderAnnualView();
+            } else if (tab === 'monthly') {
+                renderMonthlyView();
+            }
+        }
+
+        // ==================== AYLIK GÖRÜNÜM ====================
+        function renderMonthSelector() {
+            const select = document.getElementById('monthSelect');
+            select.innerHTML = budgetData.map(m =>
+                `<option value="${m.id}" ${m.id === currentMonthId ? 'selected' : ''}>${m.name}</option>`
+            ).join('');
+
+            const idx = budgetData.findIndex(m => m.id === currentMonthId);
+            document.getElementById('btnPrevMonth').disabled = idx <= 0;
+            document.getElementById('btnNextMonth').disabled = idx >= budgetData.length - 1;
+        }
+
+        function selectMonth(id) {
+            currentMonthId = id;
+            renderMonthlyView();
+        }
+
+        function navigateMonth(delta) {
+            const idx = budgetData.findIndex(m => m.id === currentMonthId);
+            const nextIdx = idx + delta;
+            if (nextIdx >= 0 && nextIdx < budgetData.length) {
+                currentMonthId = budgetData[nextIdx].id;
+                renderMonthlyView();
+            }
+        }
+
+        function renderMonthlyView() {
+            renderMonthSelector();
+            const month = getCurrentMonth();
+            if (!month) return;
+
+            const totalIncome = sumItems(month.incomes);
+            const totalExpense = sumItems(month.expenses);
+            const totalSaving = sumItems(month.savings);
+            const net = totalIncome - totalExpense - totalSaving;
+
+            document.getElementById('heroNet').textContent = formatTL(net);
+            document.getElementById('heroNet').className = `text-3xl font-extrabold tracking-tight mt-1 ${net < 0 ? 'text-rose-400' : 'text-white'}`;
+            document.getElementById('heroIncome').textContent = formatTL(totalIncome);
+            document.getElementById('heroExpense').textContent = formatTL(totalExpense);
+            document.getElementById('heroSaving').textContent = formatTL(totalSaving);
+
+            document.getElementById('subIncome').textContent = formatTL(totalIncome);
+            document.getElementById('subExpense').textContent = formatTL(totalExpense);
+            document.getElementById('subSaving').textContent = formatTL(totalSaving);
+
+            renderCategoryList('incomes', month.incomes, 'text-emerald-600');
+            renderCategoryList('expenses', month.expenses, 'text-slate-900');
+            renderCategoryList('savings', month.savings, 'text-amber-600');
+        }
+
+        function renderCategoryList(category, items, amountColorClass) {
+            const container = document.getElementById(`list-${category}`);
+            if (!items || items.length === 0) {
+                container.innerHTML = `<div class="px-4 py-4 text-xs text-slate-400 text-center">Henüz kalem eklenmedi</div>`;
+                return;
+            }
+
+            container.innerHTML = items.map((item, idx) => `
+                <button onclick="openItemModal('${category}', ${idx})" class="w-full flex items-center justify-between px-4 py-3.5 active:bg-slate-50 transition text-left">
+                    <span class="text-sm font-medium text-slate-800 pr-3">${escapeHtml(item.name)}</span>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="text-sm font-bold ${amountColorClass}">${formatTL(item.amount)}</span>
+                        <svg class="w-3.5 h-3.5 text-slate-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                        </svg>
+                    </div>
+                </button>
+            `).join('');
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        // ==================== KALEM EKLE / DÜZENLE / SİL ====================
+        function openItemModal(category, index) {
+            editingContext = { category, index };
+            const month = getCurrentMonth();
+            const catNames = { incomes: 'Gelir', expenses: 'Gider', savings: 'Tasarruf / Yatırım' };
+
+            const titleEl = document.getElementById('itemModalTitle');
+            const nameInput = document.getElementById('itemNameInput');
+            const amountInput = document.getElementById('itemAmountInput');
+            const deleteBtn = document.getElementById('btnDeleteItem');
+
+            if (index === -1) {
+                titleEl.textContent = `Yeni ${catNames[category]} Ekle`;
+                nameInput.value = '';
+                amountInput.value = '';
+                deleteBtn.classList.add('hidden');
+            } else {
+                const item = month[category][index];
+                titleEl.textContent = `${catNames[category]} Düzenle`;
+                nameInput.value = item.name;
+                amountInput.value = item.amount;
+                deleteBtn.classList.remove('hidden');
+            }
+
+            document.getElementById('itemModal').classList.add('active');
+            setTimeout(() => nameInput.focus(), 180);
+        }
+
+        function closeItemModal() {
+            document.getElementById('itemModal').classList.remove('active');
+        }
+
+        function saveItem() {
+            const name = document.getElementById('itemNameInput').value.trim();
+            const amount = Math.max(0, Math.round(Number(document.getElementById('itemAmountInput').value) || 0));
+
+            if (!name) {
+                showToast('Lütfen kalem adı girin');
+                return;
+            }
+
+            const month = getCurrentMonth();
+            const { category, index } = editingContext;
+
+            if (index === -1) {
+                month[category].push({ name, amount });
+                showToast('Kalem eklendi');
+            } else {
+                month[category][index] = { name, amount };
+                showToast('Güncellendi');
+            }
+
+            saveData();
+            closeItemModal();
+            renderMonthlyView();
+        }
+
+        function deleteCurrentItem() {
+            const month = getCurrentMonth();
+            const { category, index } = editingContext;
+            if (index >= 0) {
+                month[category].splice(index, 1);
+                saveData();
+                closeItemModal();
+                renderMonthlyView();
+                showToast('Kalem silindi');
+            }
+        }
+
+        // ==================== YENİ AY EKLEME & AY SİLME ====================
+        function openNewMonthModal() {
+            const lastMonth = budgetData[budgetData.length - 1];
+            if (lastMonth) {
+                let [y, m] = lastMonth.id.split('-').map(Number);
+                m += 1;
+                if (m > 12) { m = 1; y += 1; }
+                document.getElementById('newMonthSelect').value = String(m).padStart(2, '0');
+                document.getElementById('newYearInput').value = y;
+            }
+            document.getElementById('copyPrevCheckbox').checked = true;
+            document.getElementById('newMonthModal').classList.add('active');
+        }
+
+        function closeNewMonthModal() {
+            document.getElementById('newMonthModal').classList.remove('active');
+        }
+
+        function createNewMonth() {
+            const mStr = document.getElementById('newMonthSelect').value;
+            const yStr = document.getElementById('newYearInput').value.trim();
+            const copyPrev = document.getElementById('copyPrevCheckbox').checked;
+
+            if (!yStr || yStr.length !== 4) {
+                showToast('Geçerli bir yıl girin');
+                return;
+            }
+
+            const newId = `${yStr}-${mStr}`;
+            if (budgetData.some(m => m.id === newId)) {
+                showToast('Bu ay zaten mevcut');
+                currentMonthId = newId;
+                closeNewMonthModal();
+                renderMonthlyView();
+                return;
+            }
+
+            const newName = `${MONTH_NAMES[mStr]} ${yStr}`;
+            let incomes = [], expenses = [], savings = [];
+
+            if (copyPrev && budgetData.length > 0) {
+                const source = budgetData[budgetData.length - 1];
+                incomes = source.incomes.map(i => ({ ...i }));
+                expenses = source.expenses.map(i => ({ ...i }));
+                savings = source.savings.map(i => ({ ...i }));
+            }
+
+            budgetData.push({ id: newId, name: newName, incomes, expenses, savings });
+            currentMonthId = newId;
+            saveData();
+            closeNewMonthModal();
+            renderMonthlyView();
+            showToast(`${newName} oluşturuldu`);
+        }
+
+        function confirmDeleteCurrentMonth() {
+            if (budgetData.length <= 1) {
+                showToast('En az bir ay kalmalıdır');
+                return;
+            }
+            const month = getCurrentMonth();
+            openConfirmModal(
+                `${month.name} Silinsin mi?`,
+                'Bu aya ait tüm gelir, gider ve tasarruf kayıtları kalıcı olarak silinecek.',
+                () => {
+                    budgetData = budgetData.filter(m => m.id !== month.id);
+                    currentMonthId = budgetData[budgetData.length - 1].id;
+                    saveData();
+                    renderMonthlyView();
+                    showToast(`${month.name} silindi`);
+                }
+            );
+        }
+
+        // ==================== YILLIK ÖZET & GRAFİKLER ====================
+        function renderAnnualView() {
+            let grandIncome = 0, grandExpense = 0, grandSaving = 0;
+
+            const labels = [];
+            const incomeArr = [];
+            const expenseArr = [];
+            const savingArr = [];
+            const netArr = [];
+            const expenseByName = {};
+
+            const tableRows = budgetData.map(m => {
+                const inc = sumItems(m.incomes);
+                const exp = sumItems(m.expenses);
+                const sav = sumItems(m.savings);
+                const net = inc - exp - sav;
+
+                grandIncome += inc;
+                grandExpense += exp;
+                grandSaving += sav;
+
+                labels.push(shortMonthLabel(m.id));
+                incomeArr.push(inc);
+                expenseArr.push(exp);
+                savingArr.push(sav);
+                netArr.push(net);
+
+                (m.expenses || []).forEach(item => {
+                    const val = Number(item.amount) || 0;
+                    if (val > 0) {
+                        expenseByName[item.name] = (expenseByName[item.name] || 0) + val;
+                    }
+                });
+
+                return `
+                    <tr class="active:bg-slate-50" onclick="currentMonthId='${m.id}'; switchTab('monthly')">
+                        <td class="py-2.5 px-3 font-semibold text-slate-800 whitespace-nowrap">${shortMonthLabel(m.id)}</td>
+                        <td class="py-2.5 px-2 text-right font-medium text-emerald-600 whitespace-nowrap">${formatTL(inc)}</td>
+                        <td class="py-2.5 px-2 text-right font-medium text-rose-600 whitespace-nowrap">${formatTL(exp)}</td>
+                        <td class="py-2.5 px-2 text-right font-medium text-amber-600 whitespace-nowrap">${formatTL(sav)}</td>
+                        <td class="py-2.5 px-3 text-right font-bold ${net < 0 ? 'text-rose-600' : 'text-slate-900'} whitespace-nowrap">${formatTL(net)}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const grandNet = grandIncome - grandExpense - grandSaving;
+            document.getElementById('kpiIncome').textContent = formatTL(grandIncome);
+            document.getElementById('kpiExpense').textContent = formatTL(grandExpense);
+            document.getElementById('kpiSaving').textContent = formatTL(grandSaving);
+            document.getElementById('kpiNet').textContent = formatTL(grandNet);
+            document.getElementById('annualTableBody').innerHTML = tableRows;
+
+            // Mevcut grafikleri temizle
+            Object.values(charts).forEach(c => { if (c) c.destroy(); });
+
+            const commonTooltip = {
+                callbacks: {
+                    label: ctx => ` ${ctx.dataset.label || ctx.label}: ${formatTL(ctx.parsed.y !== undefined ? ctx.parsed.y : ctx.parsed)}`
+                }
+            };
+
+            // 1. Aylık Karşılaştırma Çubuk Grafiği
+            charts.bar = new Chart(document.getElementById('barChart'), {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [
+                        { label: 'Gelir', data: incomeArr, backgroundColor: '#10B981', borderRadius: 4 },
+                        { label: 'Gider', data: expenseArr, backgroundColor: '#EF4444', borderRadius: 4 },
+                        { label: 'Tasarruf', data: savingArr, backgroundColor: '#F59E0B', borderRadius: 4 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } },
+                        tooltip: commonTooltip
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+                        y: {
+                            border: { display: false },
+                            grid: { color: '#F1F5F9' },
+                            ticks: {
+                                font: { size: 10 },
+                                callback: v => (v / 1000) + 'B'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 2. Net Kalan Trend Grafiği
+            charts.net = new Chart(document.getElementById('netChart'), {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Net Kalan',
+                        data: netArr,
+                        borderColor: '#0F172A',
+                        backgroundColor: 'rgba(15, 23, 42, 0.08)',
+                        fill: true,
+                        tension: 0.35,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#10B981',
+                        pointBorderColor: '#FFFFFF',
+                        pointBorderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: commonTooltip
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+                        y: {
+                            border: { display: false },
+                            grid: { color: '#F1F5F9' },
+                            ticks: {
+                                font: { size: 10 },
+                                callback: v => (v / 1000) + 'B'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 3. Gider Dağılımı Halka Grafiği
+            const sortedExp = Object.entries(expenseByName).sort((a, b) => b[1] - a[1]);
+            const topExp = sortedExp.slice(0, 7);
+            const otherSum = sortedExp.slice(7).reduce((acc, [, v]) => acc + v, 0);
+            if (otherSum > 0) topExp.push(['Diğer Kalemler', otherSum]);
+
+            const palette = ['#0F172A', '#EF4444', '#F59E0B', '#3B82F6', '#8B5CF6', '#10B981', '#EC4899', '#94A3B8'];
+
+            charts.doughnut = new Chart(document.getElementById('doughnutChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: topExp.map(e => e[0]),
+                    datasets: [{
+                        data: topExp.map(e => e[1]),
+                        backgroundColor: palette,
+                        borderWidth: 2,
+                        borderColor: '#FFFFFF'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '62%',
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 10, padding: 12, font: { size: 11 } } },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => {
+                                    const val = ctx.parsed;
+                                    const pct = grandExpense > 0 ? Math.round((val / grandExpense) * 100) : 0;
+                                    return ` ${ctx.label}: ${formatTL(val)} (%${pct})`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ==================== YEDEKLEME & SIFIRLAMA ====================
+        function exportJSON() {
+            const blob = new Blob([JSON.stringify(budgetData, null, 2)], { type: 'application/json' });
+            downloadBlob(blob, `butcem-yedek-${new Date().toISOString().slice(0, 10)}.json`);
+            showToast('JSON yedeği indirildi');
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!Array.isArray(parsed) || parsed.length === 0 || !parsed[0].id) {
+                        throw new Error('Geçersiz format');
+                    }
+                    budgetData = parsed;
+                    currentMonthId = budgetData[budgetData.length - 1].id;
+                    saveData();
+                    renderMonthlyView();
+                    showToast('Yedek başarıyla yüklendi');
+                } catch (err) {
+                    showToast('Geçersiz yedek dosyası');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function exportCSV() {
+            const rows = [['Ay', 'Kategori', 'Kalem', 'Tutar (TL)']];
+            budgetData.forEach(m => {
+                (m.incomes || []).forEach(i => rows.push([m.name, 'Gelir', i.name, i.amount]));
+                (m.expenses || []).forEach(i => rows.push([m.name, 'Gider', i.name, i.amount]));
+                (m.savings || []).forEach(i => rows.push([m.name, 'Tasarruf / Yatırım', i.name, i.amount]));
+            });
+
+            const csvContent = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            downloadBlob(blob, `butcem-excel-${new Date().toISOString().slice(0, 10)}.csv`);
+            showToast('Excel (CSV) indirildi');
+        }
+
+        function downloadBlob(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function confirmResetData() {
+            openConfirmModal(
+                'Veriler Sıfırlansın mı?',
+                'Yaptığınız tüm değişiklikler silinecek ve Excel\'den aktarılan ilk 11 aylık verilere dönülecek.',
+                () => {
+                    budgetData = JSON.parse(JSON.stringify(INITIAL_DATA));
+                    currentMonthId = '2026-12';
+                    saveData();
+                    renderMonthlyView();
+                    showToast('Başlangıç verilerine dönüldü');
+                }
+            );
+        }
+
+        // ==================== ONAY MODALI ====================
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            const btn = document.getElementById('confirmActionBtn');
+            btn.onclick = () => {
+                closeConfirmModal();
+                onConfirm();
+            };
+            document.getElementById('confirmModal').classList.add('active');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.remove('active');
+        }
+
+        // ==================== BAŞLATMA ====================
+        window.onload = function() {
+            loadData();
+            renderMonthlyView();
+        };
+    </script>
+</body>
+</html>
